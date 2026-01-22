@@ -1,0 +1,5 @@
+{
+  "name": "CURSTAT - Stats visualizer for Cursor IDE",
+  "description": "Visualize your Cursor IDE usage stats. Export CSV from your dashboard and analyze coding patterns, costs, and efficiency.",
+  "requestFramePermissions": []
+}
