@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { DailyActivity, UserStats } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertTriangle, XCircle, Clock, Activity, Zap } from 'lucide-react';
+import { AlertTriangle, XCircle, Clock, Activity, Zap, Info } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 interface TimelineProps {
@@ -41,7 +41,7 @@ const TooltipPortal: React.FC<{
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-2 mb-2 gap-4">
                     <span className="text-white font-bold font-code text-xs tracking-wider">{day.dateStr}</span>
-                    <span className="text-zinc-500 uppercase text-[9px] font-bold">
+                    <span className="text-zinc-400 uppercase text-[9px] font-bold">
                         {new Date(day.dateStr).toLocaleDateString('en-US', { weekday: 'long' })}
                     </span>
                 </div>
@@ -49,27 +49,35 @@ const TooltipPortal: React.FC<{
                 {isActive ? (
                     <div className="space-y-2">
                         <div className="flex items-center justify-between gap-4 text-[10px] font-code">
-                            <span className="text-zinc-400 flex items-center gap-1"><Clock size={10}/> Active Time</span>
+                            <span className="text-zinc-300 flex items-center gap-1"><Clock size={10}/> Active Time</span>
                             <span className="text-white font-bold">{(day.activeDurationMinutes/60).toFixed(1)} hrs</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 text-[10px] font-code">
-                            <span className="text-zinc-400 flex items-center gap-1"><Zap size={10}/> Cost Est.</span>
+                            <span className="text-zinc-300 flex items-center gap-1"><Zap size={10}/> Cost Est.</span>
                             <span className="text-emerald-500 font-bold">${day.totalCost.toFixed(2)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 text-[10px] font-code">
-                            <span className="text-zinc-400 flex items-center gap-1"><Activity size={10}/> Events</span>
-                            <span className="text-zinc-300">{day.points.length}</span>
+                            <span className="text-zinc-300 flex items-center gap-1"><Activity size={10}/> Events</span>
+                            <span className="text-zinc-200 font-bold">{day.points.length}</span>
                         </div>
                         {day.gaps.length > 0 && (
-                            <div className="text-amber-500 flex items-center gap-2 mt-2 font-bold bg-amber-950/20 px-2 py-1.5 rounded border border-amber-900/40 text-[9px]">
-                                <AlertTriangle size={10} /> {day.gaps.length} ANOMALIES DETECTED
-                            </div>
+                        <div 
+                            className="flex items-center gap-2 mt-2 font-bold px-2 py-1.5 rounded border text-[9px]"
+                            style={{ 
+                                background: 'rgba(66, 242, 114, 0.1)', 
+                                borderColor: 'rgba(66, 242, 114, 0.3)',
+                                color: '#42F272'
+                            }}
+                        >
+                            <Info size={10} />
+                            Potential Burnout: Consistency score is dropping.
+                        </div>
                         )}
                     </div>
                 ) : (
                     <div className="flex items-center gap-2 py-2">
                         {isWeekend ? (
-                            <span className="text-zinc-500 italic text-[10px]">Weekend // Off Duty</span>
+                            <span className="text-zinc-400 italic text-[10px]">Weekend // Off Duty</span>
                         ) : (
                             <span className="text-red-500 font-bold flex items-center gap-2 text-[10px] bg-red-950/20 px-2 py-1 w-full border border-red-900/30">
                                 <XCircle size={12} /> NO LOGS FOUND
@@ -135,49 +143,53 @@ export const Timeline: React.FC<TimelineProps> = ({
   return (
     <>
         <div 
-            className="w-full h-48 bg-[#050505] relative group select-none overflow-hidden border-t border-zinc-900"
+            className="w-full h-52 bg-[#050505] relative group select-none overflow-hidden border-t border-zinc-900 shadow-inner"
             onMouseLeave={() => {
                 setHoverData(null);
             }}
         >
             {/* Background Grid Lines for Scale */}
-            <div className="absolute inset-0 pointer-events-none opacity-20 z-0">
-                <div className="w-full h-1/4 border-b border-zinc-800 border-dashed"></div>
-                <div className="w-full h-1/4 border-b border-zinc-800 border-dashed"></div>
-                <div className="w-full h-1/4 border-b border-zinc-800 border-dashed"></div>
+            <div className="absolute inset-0 pointer-events-none opacity-[0.05] z-0">
+                <div className="w-full h-1/4 border-b border-zinc-700"></div>
+                <div className="w-full h-1/4 border-b border-zinc-700"></div>
+                <div className="w-full h-1/4 border-b border-zinc-700"></div>
             </div>
             
 
             {/* Scroll Container */}
             <div 
                 ref={scrollContainerRef}
-                className="timeline-scroll absolute inset-0 flex items-end gap-[2px] overflow-x-auto overflow-y-hidden px-[50vw] pb-3 scrollbar-hide-force-removed cursor-crosshair active:cursor-grabbing z-10 group/timeline"
+                className="timeline-scroll absolute inset-0 flex items-end gap-[3px] overflow-x-auto overflow-y-hidden px-[50vw] pb-4 scrollbar-hide-force-removed cursor-crosshair active:cursor-grabbing z-10 group/timeline"
             >
                 {/* Cost Line Overlay */}
-                <svg className="absolute top-0 bottom-3 left-[50vw] h-[calc(100%-12px)] pointer-events-none z-20 overflow-visible opacity-20 group-hover/timeline:opacity-100 transition-opacity duration-500 delay-100 ease-in-out" 
-                     style={{ width: days.length * 38 }}>
+                <svg className="absolute top-0 bottom-4 left-[50vw] h-[calc(100%-16px)] pointer-events-none z-20 overflow-visible opacity-30 group-hover/timeline:opacity-100 transition-opacity duration-700 ease-in-out" 
+                     style={{ width: days.length * 41 }}>
                      <defs>
-                        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                        <filter id="glow-line" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="4" result="coloredBlur" />
                             <feMerge>
                                 <feMergeNode in="coloredBlur" />
                                 <feMergeNode in="SourceGraphic" />
                             </feMerge>
                         </filter>
                         <linearGradient id="lineGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#10b981" stopOpacity="0.4" />
-                            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                            <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.5" />
+                            <stop offset="100%" stopColor="#00E5FF" stopOpacity="0" />
+                        </linearGradient>
+                        {/* THE BRAND GRADIENT */}
+                        <linearGradient id="brandGradientV" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stopColor="#FFFE25" />
+                            <stop offset="100%" stopColor="#42F272" />
                         </linearGradient>
                     </defs>
                      <path
                         d={(() => {
                             const maxCost = Math.max(...days.map(d => d.totalCost), 1);
-                            const height = 180; // Fixed height
+                            const height = 190; // Fixed height adjustment
                             
-                            // 1. Get raw points
                             const points = days.map((day, i) => {
-                                const x = i * 38 + 18;
-                                const heightPx = (day.totalCost / maxCost) * 0.9 * height;
+                                const x = i * 41 + 19;
+                                const heightPx = (day.totalCost / maxCost) * 0.85 * height;
                                 const y = height - heightPx;
                                 return [x, y];
                             });
@@ -185,8 +197,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                             if (points.length === 0) return '';
                             if (points.length === 1) return `M ${points[0][0]} ${points[0][1]}`;
 
-                            // 2. Generate smooth curve (Catmull-Rom to Cubic Bezier)
-                            const k = 0.25; // Tension factor (0 to 1)
+                            const k = 0.25; 
                             let d = `M ${points[0][0]} ${points[0][1]}`;
                             
                             for (let i = 0; i < points.length - 1; i++) {
@@ -205,19 +216,20 @@ export const Timeline: React.FC<TimelineProps> = ({
                             return d;
                         })()}
                         fill="none"
-                        stroke="#10b981"
-                        strokeWidth="2"
-                        filter="url(#glow)"
+                        stroke="#00E5FF"
+                        strokeWidth="2.5"
+                        filter="url(#glow-line)"
                         strokeLinecap="round"
+                        className="transition-all duration-500"
                      />
                      <path
                         d={(() => {
                              const maxCost = Math.max(...days.map(d => d.totalCost), 1);
-                             const height = 180;
+                             const height = 190;
                              
                              const points = days.map((day, i) => {
-                                const x = i * 38 + 18;
-                                const heightPx = (day.totalCost / maxCost) * 0.9 * height;
+                                const x = i * 41 + 19;
+                                const heightPx = (day.totalCost / maxCost) * 0.85 * height;
                                 const y = height - heightPx;
                                 return [x, y];
                              });
@@ -238,12 +250,12 @@ export const Timeline: React.FC<TimelineProps> = ({
                                 d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2[0]} ${p2[1]}`;
                             }
 
-                             const lastX = (days.length - 1) * 38 + 18;
-                             return `${d} L ${lastX} ${height} L 18 ${height} Z`;
+                             const lastX = (days.length - 1) * 41 + 19;
+                             return `${d} L ${lastX} ${height} L 19 ${height} Z`;
                         })()}
                         fill="url(#lineGradient)"
                         stroke="none"
-                        className="opacity-50"
+                        className="opacity-40"
                      />
                 </svg>
 
@@ -257,24 +269,33 @@ export const Timeline: React.FC<TimelineProps> = ({
                     const hasGaps = day.gaps.length > 0;
 
                     // Color Logic
-                    let barColor = 'bg-zinc-800'; 
+                    let barFill = '#3f3f46'; // zinc-700
                     let height = '5%'; 
+                    let glowClass = '';
+                    let useBrandGradient = false;
 
                     if (isActive) {
-                        height = `${Math.max(10, intensity * 90)}%`;
+                        height = `${Math.max(12, intensity * 88)}%`;
                         if (hasGaps) {
-                            barColor = 'bg-amber-600'; 
+                            useBrandGradient = true;
+                            glowClass = 'shadow-[0_0_15px_#42F272]';
                         } else {
-                            if (intensity > 0.8) barColor = 'bg-zinc-200 shadow-[0_0_15px_rgba(255,255,255,0.2)]';
-                            else if (intensity > 0.4) barColor = 'bg-zinc-400';
-                            else barColor = 'bg-zinc-600';
+                            if (intensity > 0.8) {
+                                useBrandGradient = true;
+                                glowClass = 'shadow-[0_0_20px_rgba(66, 242, 114, 0.5)]';
+                            }
+                            else if (intensity > 0.4) {
+                                barFill = '#00E5FF';
+                                glowClass = 'shadow-[0_0_10px_rgba(0, 229, 255, 0.4)]';
+                            }
+                            else barFill = '#52525b';
                         }
                     } else {
                         if (!isWeekend) {
-                            barColor = 'bg-red-900/40';
-                            height = '10%'; 
+                            barFill = '#450a0a'; // red-950
+                            height = '8%'; 
                         } else {
-                            barColor = 'bg-zinc-800/40';
+                            barFill = '#18181b'; // zinc-900
                             height = '4%';
                         }
                     }
@@ -291,38 +312,49 @@ export const Timeline: React.FC<TimelineProps> = ({
                             onMouseEnter={(e) => handleMouseMove(e, day)}
                             onMouseMove={(e) => handleMouseMove(e, day)}
                             onMouseLeave={() => setHoverData(null)}
-                            className={`relative flex-shrink-0 w-9 md:w-9 group/bar hover:bg-zinc-900/50 flex flex-col justify-end items-center transition-colors border-b border-transparent ${isSelected ? 'z-20' : 'z-10 opacity-70 hover:opacity-100 hover:z-20'}`}
+                            className={`relative flex-shrink-0 w-10 group/bar hover:bg-zinc-900/30 flex flex-col justify-end items-center transition-all duration-300 border-b border-transparent ${isSelected ? 'z-20 bg-zinc-900/40 ring-1 ring-zinc-800' : 'z-10 opacity-60 hover:opacity-100 hover:z-20'}`}
                             style={{ height: '100%' }}
                         >
-                            {/* Missing Day Dot */}
+                            {/* Missing Day Icon */}
                             {!isActive && !isWeekend && (
-                                <div className="mb-2 text-red-800 opacity-60"><XCircle size={4} /></div>
+                                <div className="mb-2 text-red-900 opacity-40"><XCircle size={6} /></div>
                             )}
 
                             {/* Selected Date Label Floating Top */}
                             <AnimatePresence>
                                 {isSelected && (
                                     <motion.div 
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: -4 }}
-                                        exit={{ opacity: 0 }}
-                                        className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-50 whitespace-nowrap"
+                                        initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                                        animate={{ opacity: 1, scale: 1, y: -8 }}
+                                        exit={{ opacity: 0, scale: 0.8 }}
+                                        className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-50 whitespace-nowrap"
                                     >
-                                        <div className="bg-zinc-200 text-black text-[9px] font-bold px-1.5 py-0.5 rounded-sm font-code shadow-[0_0_10px_rgba(255,255,255,0.5)]">
+                                        <div className="bg-white text-black text-[10px] font-bold px-2 py-1 rounded-sm font-code shadow-[0_0_20px_rgba(255,255,255,0.6)] uppercase tracking-tighter">
                                             {day.dateStr.slice(5)}
                                         </div>
-                                        <div className="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-t-[3px] border-t-zinc-200 absolute left-1/2 -translate-x-1/2 top-full"></div>
+                                        <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[4px] border-t-white absolute left-1/2 -translate-x-1/2 top-full"></div>
                                     </motion.div>
                                 )}
                             </AnimatePresence>
 
                             {/* The Bar */}
                             <motion.div 
-                                className={`w-3.5 md:w-3.5 rounded-[1px] ${barColor} ${isSelected ? 'ring-1 ring-white bg-white shadow-[0_0_20px_white]' : ''}`}
+                                className={`w-4 rounded-[1px] relative overflow-hidden ${glowClass} ${isSelected ? 'ring-2 ring-white z-10' : ''}`}
                                 initial={{ height: 0 }}
                                 animate={{ height }}
-                                transition={{ type: 'spring', stiffness: 120, damping: 20 }}
-                            />
+                                transition={{ type: 'spring', stiffness: 100, damping: 20 }}
+                            >
+                                <svg width="100%" height="100%" preserveAspectRatio="none" className="absolute inset-0">
+                                    <rect 
+                                        width="100%" 
+                                        height="100%" 
+                                        fill={useBrandGradient ? 'url(#brandGradientV)' : barFill} 
+                                    />
+                                </svg>
+                            </motion.div>
+                            
+                            {/* Reflection Detail */}
+                            <div className="absolute bottom-4 w-4 h-1/2 bg-gradient-to-t from-white/10 to-transparent pointer-events-none opacity-0 group-hover/bar:opacity-100 transition-opacity"></div>
                         </motion.div>
                     );
                 })}

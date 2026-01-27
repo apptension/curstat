@@ -44,7 +44,9 @@ export interface UserStats {
   consistencyScore: number; // 0-100 representing reliability
 }
 
-export type UserCategory = 'ELITE' | 'STANDARD' | 'IDLE';
+export type UserCategory = "ELITE" | "STANDARD" | "IDLE";
+
+export type DayData = DailyActivity;
 
 export interface UserSummary {
   email: string;
@@ -58,6 +60,6 @@ export interface UserSummary {
 }
 
 export enum ViewMode {
-  UPLOAD = 'UPLOAD',
-  DASHBOARD = 'DASHBOARD'
+  UPLOAD = "UPLOAD",
+  DASHBOARD = "DASHBOARD",
 }

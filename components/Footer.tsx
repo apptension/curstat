@@ -1,20 +1,24 @@
 import React from 'react';
-import { Heart } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="w-full py-6 text-center text-zinc-500 text-sm font-code mt-auto border-t border-zinc-900/50">
-      <p className="flex items-center justify-center gap-2">
-        Created with <Heart className="w-4 h-4 text-red-500 fill-red-500 animate-pulse" /> by{' '}
-        <a 
-          href="https://www.apptension.com" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="text-zinc-400 hover:text-white transition-colors underline decoration-zinc-800 underline-offset-4 hover:decoration-white"
-        >
-          Apptension
-        </a>
-      </p>
+    <footer className="w-full py-12 bg-[#050505] border-t border-zinc-900">
+      <div className="max-w-7xl mx-auto px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div className="flex flex-col items-center md:items-start">
+          <div className="text-white font-pixel text-2xl tracking-[0.2em] mb-1">CURSTAT</div>
+          <div className="text-[9px] text-zinc-500 font-code uppercase tracking-[0.3em]">Advanced Neural Analytics // v1.2.0</div>
+        </div>
+        
+        <div className="flex items-center gap-8">
+          <div className="flex flex-col items-center md:items-end">
+            <span className="text-[9px] text-zinc-500 font-code uppercase tracking-widest mb-1">System Status</span>
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-[#42F272] animate-pulse"></div>
+              <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">All Nodes Operational</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </footer>
   );
 };

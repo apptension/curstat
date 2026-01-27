@@ -3,8 +3,10 @@ import { UserSummary, UserCategory, DailyActivity } from '../types';
 import { PatternDisplay } from './PatternDisplay';
 import { Timeline } from './Timeline';
 import { SocialShareCard } from './SocialShareCard';
+import { GlobalStats } from './GlobalStats';
+import { InsightsPanel } from './InsightsPanel';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Users, Layers, ChevronDown, ChevronUp, LogOut, Trophy, Ghost, Shield, Cpu, Share2, Download, Database, Zap } from 'lucide-react';
+import { Users, Layers, ChevronDown, ChevronUp, LogOut, Trophy, Ghost, Shield, Cpu, Share2, Download, Database, Zap, BarChart3, TrendingUp } from 'lucide-react';
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea } from 'recharts';
 import { toPng } from 'html-to-image';
 
@@ -54,6 +56,7 @@ class ScrollSyncManager {
 const UserDetailView: React.FC<{ user: UserSummary; dateStr: string }> = ({ user, dateStr }) => {
     const day = user.days[dateStr];
     const [hoveredGap, setHoveredGap] = useState<{ start: number, end: number } | null>(null);
+    const [hoveredBlock, setHoveredBlock] = useState<{ idx: number, x: number, y: number } | null>(null);
 
     
     // Scatter Data
@@ -85,78 +88,129 @@ const UserDetailView: React.FC<{ user: UserSummary; dateStr: string }> = ({ user
     if (!day) return <div className="p-8 text-center text-zinc-600 font-code tracking-widest text-xs">NO CODING ACTIVITY SELECTED</div>;
 
     return (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 p-6 bg-[#080808] border-t border-zinc-900 shadow-inner min-h-[450px]">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 p-8 bg-[#080808] border-t border-zinc-900 shadow-2xl min-h-[500px]">
             {/* Left: Viz */}
-            <div className="xl:col-span-2 flex flex-col gap-6 h-full">
+            <div className="xl:col-span-2 flex flex-col gap-8 h-full">
                 {/* Pixel Map */}
-                <div className="space-y-2 shrink-0">
-                    <div className="text-[10px] text-zinc-500 font-code uppercase tracking-widest flex justify-between items-center">
-                        <span className="flex items-center gap-2"><Cpu size={12}/> Activity Heatmap // {dateStr}</span>
-                        <div className="flex gap-2 text-[9px] lowercase opacity-50">
-                            <span className="flex items-center gap-1"><div className="w-2 h-2 bg-zinc-600 rounded-sm"></div>idle</span>
-                            <span className="flex items-center gap-1"><div className="w-2 h-2 bg-zinc-100 rounded-sm"></div>heavy</span>
+                <div className="space-y-4 shrink-0 bg-black/40 p-4 border border-zinc-900/50 rounded-sm">
+                    <div className="text-[10px] text-zinc-500 font-code uppercase tracking-[0.2em] flex justify-between items-center">
+                        <span className="flex items-center gap-3"><Cpu size={14} className="text-zinc-400"/> Activity Heatmap // {dateStr}</span>
+                        <div className="flex gap-4 text-[9px] lowercase opacity-40 font-bold uppercase tracking-widest">
+                            <span className="flex items-center gap-2"><div className="w-2.5 h-2.5 bg-zinc-800 rounded-[1px]"></div>idle</span>
+                            <span className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-[1px] shadow-[0_0_5px_#42F272]" style={{ background: 'var(--top-tier-gradient)' }}></div>heavy</span>
                         </div>
                     </div>
-                    <div className="grid grid-cols-[repeat(96,minmax(0,1fr))] h-6 w-full gap-[1px] opacity-80 border border-zinc-900/50 p-[1px]">
-                        {pixelGrid.map((val, idx) => (
-                            <div 
-                                key={idx}
-                                className={`w-full h-full rounded-[1px] ${
-                                    val === 0 ? 'bg-zinc-900/30' : 
-                                    val === 2 ? 'bg-zinc-200 shadow-[0_0_4px_rgba(255,255,255,0.4)]' : 
-                                    'bg-zinc-600'
-                                }`}
-                                title={`${Math.floor(idx/4)}:${(idx%4)*15}`}
-                            />
-                        ))}
+                    <div className="relative grid grid-cols-[repeat(96,minmax(0,1fr))] h-10 w-full gap-[2px] opacity-90 p-[2px]">
+                        {pixelGrid.map((val, idx) => {
+                            const hour = Math.floor(idx / 4);
+                            const minute = (idx % 4) * 15;
+                            const timeStr = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+                            
+                            return (
+                                <div 
+                                    key={idx}
+                                    onMouseEnter={(e) => {
+                                        const rect = e.currentTarget.getBoundingClientRect();
+                                        setHoveredBlock({ idx, x: rect.left + rect.width / 2, y: rect.top });
+                                    }}
+                                    onMouseLeave={() => setHoveredBlock(null)}
+                                    className={`w-full h-full rounded-[1px] transition-all duration-300 cursor-help ${
+                                        val === 0 ? 'bg-zinc-800/40 hover:bg-zinc-700' : 
+                                        val === 2 ? 'shadow-[0_0_10px_rgba(66,242,114,0.4)]' : 
+                                        'bg-zinc-600'
+                                    }`}
+                                    style={val === 2 ? { background: 'var(--top-tier-gradient-v)' } : {}}
+                                />
+                            );
+                        })}
+
+                        {/* Custom Tooltip */}
+                        <AnimatePresence>
+                            {hoveredBlock && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 5, scale: 0.9 }}
+                                    animate={{ opacity: 1, y: -10, scale: 1 }}
+                                    exit={{ opacity: 0, y: 5, scale: 0.9 }}
+                                    className="fixed z-[100] px-3 py-2 bg-black/90 border border-zinc-700 text-[10px] font-code rounded-sm pointer-events-none shadow-2xl backdrop-blur-md"
+                                    style={{ 
+                                        left: hoveredBlock.x, 
+                                        top: hoveredBlock.y,
+                                        transform: 'translateX(-50%)'
+                                    }}
+                                >
+                                    <div className="text-zinc-400 mb-1 uppercase tracking-widest font-bold">
+                                        Time: {`${Math.floor(hoveredBlock.idx / 4).toString().padStart(2, '0')}:${(hoveredBlock.idx % 4 * 15).toString().padStart(2, '0')}`}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className={`w-2 h-2 rounded-full ${pixelGrid[hoveredBlock.idx] === 0 ? 'bg-zinc-700' : pixelGrid[hoveredBlock.idx] === 2 ? 'bg-green-400 shadow-[0_0_5px_#42F272]' : 'bg-cyan-400'}`}></div>
+                                        <span className="text-white font-bold uppercase">
+                                            {pixelGrid[hoveredBlock.idx] === 0 ? 'No Logs' : pixelGrid[hoveredBlock.idx] === 2 ? 'High Load' : 'Active Flow'}
+                                        </span>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
-                    <div className="flex justify-between text-[9px] text-zinc-700 font-code">
+                    <div className="flex justify-between text-[10px] text-zinc-500 font-code px-1 uppercase tracking-widest font-bold">
                         <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span>
                     </div>
                 </div>
 
                 {/* Scatter Chart - Flex Height to fill container */}
-                <div className="flex-1 min-h-[300px] border border-zinc-900 bg-zinc-950/30 p-4 relative rounded-sm">
-                     <div className="absolute top-3 left-3 z-10 text-[10px] text-zinc-600 font-code flex items-center gap-2 uppercase tracking-wider">
-                        <Layers size={10} /> Token Generation Events
+                <div className="flex-1 min-h-[350px] border border-zinc-900 bg-black/40 p-6 relative rounded-sm shadow-inner group/scatter">
+                     <div className="absolute top-4 left-6 z-10 text-[11px] text-zinc-500 font-code flex items-center gap-3 uppercase tracking-[0.2em] font-bold">
+                        <Layers size={14} className="text-zinc-600" /> Token Generation Events
                      </div>
                      <ResponsiveContainer width="100%" height="100%">
-                        <ScatterChart margin={{ top: 45, right: 10, bottom: 0, left: 0 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#222" vertical={true} horizontal={false} />
-                            <XAxis type="number" dataKey="time" domain={[0, 24]} tickCount={13} stroke="#333" tick={{fill: '#444', fontSize: 10, fontFamily: 'JetBrains Mono'}} axisLine={false} tickLine={false} />
-                            <YAxis type="number" dataKey="cost" unit="$" stroke="#333" tick={{fill: '#444', fontSize: 10, fontFamily: 'JetBrains Mono'}} axisLine={false} tickLine={false} />
+                        <ScatterChart margin={{ top: 60, right: 20, bottom: 10, left: 10 }}>
+                            <CartesianGrid strokeDasharray="4 4" stroke="#1a1a1a" vertical={true} horizontal={true} />
+                            <XAxis type="number" dataKey="time" domain={[0, 24]} tickCount={13} stroke="#2a2a2a" tick={{fill: '#555', fontSize: 10, fontFamily: 'JetBrains Mono'}} axisLine={false} tickLine={false} />
+                            <YAxis type="number" dataKey="cost" unit="$" stroke="#2a2a2a" tick={{fill: '#555', fontSize: 10, fontFamily: 'JetBrains Mono'}} axisLine={false} tickLine={false} />
                             <Tooltip 
-                                cursor={{ strokeDasharray: '3 3', stroke: '#555' }}
+                                cursor={{ strokeDasharray: '3 3', stroke: '#444' }}
                                 content={({ active, payload }) => {
                                     if (active && payload && payload.length) {
                                         const data = payload[0].payload;
                                         return (
-                                            <div className="bg-zinc-950 border border-zinc-700 p-3 text-[10px] font-code text-zinc-300 shadow-2xl rounded-sm">
-                                                <div className="font-bold text-white mb-1 border-b border-zinc-800 pb-1">{data.tooltipTime}</div>
-                                                <div className="text-zinc-400 mt-1">{data.model}</div>
-                                                <div className="text-emerald-500 mt-1 font-bold">${data.cost.toFixed(4)}</div>
+                                            <div className="bg-[#0f0f0f] border border-zinc-700 p-4 text-[10px] font-code text-zinc-300 shadow-2xl rounded-sm backdrop-blur-md">
+                                                <div className="font-bold text-white mb-2 border-b border-zinc-800 pb-2 flex justify-between gap-4">
+                                                    <span>{data.tooltipTime}</span>
+                                                    <span className="text-emerald-500 font-bold tracking-tight">${data.cost.toFixed(4)}</span>
+                                                </div>
+                                                <div className="text-zinc-500 uppercase tracking-widest text-[9px] mb-1">Source Model</div>
+                                                <div className="text-zinc-300">{data.model}</div>
                                             </div>
                                         );
                                     }
                                     return null;
                                 }}
                             />
-                            <Scatter data={timelineData} fill="#71717a" shape="circle" />
+                            <Scatter 
+                                data={timelineData} 
+                                fill="#FFFE25" 
+                                shape="circle" 
+                                className="drop-shadow-[0_0_8px_rgba(255,254,37,0.4)]"
+                            />
                             {hoveredGap && (
                                 <ReferenceArea 
                                     x1={hoveredGap.start} 
                                     x2={hoveredGap.end} 
                                     stroke="transparent"
-                                    fill="rgba(245, 158, 11, 0.1)"
+                                    fill="rgba(245, 158, 11, 0.08)"
                                 />
                             )}
                         </ScatterChart>
                     </ResponsiveContainer>
+                    
+                    {/* Corner technical detail */}
+                    <div className="absolute bottom-2 right-2 text-[8px] text-zinc-600 font-code tracking-widest uppercase py-1 px-2 border border-zinc-900/50">
+                        Visual Stream 01.A
+                    </div>
                 </div>
             </div>
 
             {/* Right: Analysis */}
-            <div className="xl:col-span-1 h-full min-h-[250px] border-l border-zinc-900 pl-6 border-dashed">
+            <div className="xl:col-span-1 h-full min-h-[300px] border-l border-zinc-900 pl-8 border-dashed">
                 <PatternDisplay 
                     user={user} 
                     date={dateStr} 
@@ -252,56 +306,52 @@ const SubjectModule: React.FC<{
                 className="cursor-pointer flex flex-col md:flex-row items-stretch"
             >
                 {/* ID Section */}
-                <div className="p-5 w-full md:w-80 flex flex-col justify-center border-b md:border-b-0 md:border-r border-zinc-900 bg-[#0c0c0c] shrink-0 min-h-[192px] relative group/panel">
-                    <div className="flex items-center justify-between mb-2">
-                        <div className="text-[10px] text-zinc-600 uppercase tracking-widest flex items-center gap-2 font-code">
-                            <Users size={12} /> Cursor User
+                <div className="p-8 w-full md:w-80 flex flex-col justify-center border-b md:border-b-0 md:border-r border-zinc-900/50 bg-[#0d0d0d] shrink-0 min-h-[200px] relative group/panel">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="text-[10px] text-zinc-400 uppercase tracking-[0.2em] flex items-center gap-3 font-code font-bold">
+                            <Users size={14} className="text-zinc-500" /> Cursor User
                         </div>
                         {/* Status Light */}
-                        <div className={`w-2 h-2 rounded-full ${user.category === 'ELITE' ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]' : user.category === 'IDLE' ? 'bg-zinc-500 shadow-[0_0_8px_rgba(113,113,122,0.5)]' : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]'}`}></div>
+                        <div 
+                            className={`w-2.5 h-2.5 rounded-full ${user.category === 'ELITE' ? 'shadow-[0_0_12px_#42F272]' : user.category === 'IDLE' ? 'bg-zinc-600' : 'bg-cyan-500 shadow-[0_0_12px_#00E5FF]'}`}
+                            style={{ background: user.category === 'ELITE' ? 'var(--top-tier-gradient)' : undefined }}
+                        ></div>
                     </div>
                     
-                    <div className="text-sm font-bold text-zinc-200 font-code truncate tracking-tight mb-4 group">
-                        <span className="opacity-50 select-none group-hover:opacity-100 transition-opacity">user: </span>{user.email}
+                    <div className="text-[13px] font-bold text-zinc-200 font-code truncate tracking-tight mb-6 group">
+                        <span className="opacity-30 select-none group-hover:opacity-60 transition-opacity uppercase text-[9px] mr-2">user: </span>{user.email}
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-y-3 gap-x-4 border-t border-zinc-900 pt-3">
+                    <div className="grid grid-cols-2 gap-y-4 gap-x-6 border-t border-zinc-900/80 pt-6">
                          <div className="text-[10px]">
-                            <span className="text-zinc-600 block uppercase tracking-wider mb-0.5 font-bold text-[9px]">Total Tokens</span>
-                            <span className="text-zinc-200 font-code font-bold text-xs flex items-center gap-1">
-                                <Database size={10} className="text-zinc-500" />
+                            <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Total Tokens</span>
+                            <span className="text-white font-code font-bold text-sm tracking-tight flex items-center gap-2">
+                                <Database size={12} className="text-zinc-500" />
                                 {formatTokens(user.totalTokens)}
                             </span>
                          </div>
                          <div className="text-[10px]">
-                            <span className="text-zinc-600 block uppercase tracking-wider mb-0.5 font-bold text-[9px]">Est. Cost</span>
-                            <span className="text-emerald-500 font-code font-bold text-xs">${user.totalCost.toFixed(2)}</span>
+                            <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Est. Cost</span>
+                            <span className="text-cyan-400 font-code font-bold text-sm tracking-tight">${user.totalCost.toFixed(2)}</span>
                          </div>
                          <div className="text-[10px]">
-                            <span className="text-zinc-600 block uppercase tracking-wider mb-0.5 font-bold text-[9px]">Top Model</span>
-                            <span className="text-zinc-300 font-code text-[10px] truncate block" title={user.mostUsedModel}>
-                                {user.mostUsedModel.replace('anthropic/','').replace('cursor-','')}
+                            <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Top Model</span>
+                            <span className="text-zinc-300 font-code text-[11px] truncate block font-bold" title={user.mostUsedModel}>
+                                {user.mostUsedModel.replace('anthropic/','').replace('cursor-','').toUpperCase()}
                             </span>
                          </div>
                          <div className="text-[10px]">
-                            <span className="text-zinc-600 block uppercase tracking-wider mb-0.5 font-bold text-[9px]">Avg Session</span>
-                            <span className="text-zinc-300 font-code text-xs">{(user.stats.avgActiveMinutes / 60).toFixed(1)}h</span>
+                            <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Avg Session</span>
+                            <span className="text-zinc-200 font-code text-sm font-bold tracking-tight">{(user.stats.avgActiveMinutes / 60).toFixed(1)}h</span>
                          </div>
                     </div>
 
-                    {/* Export Action - TEMPORARILY HIDDEN
-                    <button 
-                        onClick={handleExport}
-                        className="absolute top-2 right-2 p-2 text-zinc-600 hover:text-white transition-colors opacity-0 group-hover/panel:opacity-100"
-                        title="Generate Report Card"
-                    >
-                        {isExporting ? <div className="w-4 h-4 border-2 border-zinc-500 border-t-white rounded-full animate-spin"></div> : <Share2 size={14} />}
-                    </button>
-                    */}
-                    {/* Render Hidden Card - using fixed positioning off-screen to ensure full rendering without view clipping */}
                     <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex: -1 }}>
                         <SocialShareCard user={user} />
                     </div>
+                    
+                    {/* Technical detail: bottom line */}
+                    <div className="absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-zinc-800 to-transparent"></div>
                 </div>
 
                 {/* Timeline Strip */}
@@ -319,8 +369,8 @@ const SubjectModule: React.FC<{
                 </div>
 
                 {/* Toggle Button */}
-                <div className="w-10 bg-zinc-950 flex items-center justify-center border-l border-zinc-900 text-zinc-700 hover:text-zinc-400 transition-colors shrink-0">
-                    {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                <div className="w-12 bg-[#080808] flex items-center justify-center border-l border-zinc-900 text-zinc-700 hover:text-zinc-300 hover:bg-zinc-900/50 transition-all shrink-0 cursor-pointer group/toggle">
+                    {isExpanded ? <ChevronUp size={20} className="group-hover:-translate-y-0.5 transition-transform" /> : <ChevronDown size={20} className="group-hover:translate-y-0.5 transition-transform" />}
                 </div>
             </div>
 
@@ -341,11 +391,29 @@ const SubjectModule: React.FC<{
     );
 };
 
+type TabType = 'summary' | 'analytics' | 'insights';
+
 export const Dashboard: React.FC<DashboardProps> = ({ data, onBack }) => {
+  const [activeTab, setActiveTab] = useState<TabType>('analytics');
   const [expandedEmail, setExpandedEmail] = useState<string | null>(null);
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
   
   // UseRef for the scroll manager so it persists without re-renders
   const scrollManager = useRef(new ScrollSyncManager()).current;
+  const mainScrollRef = useRef<HTMLDivElement>(null);
+
+  const handleScroll = useCallback(() => {
+    if (!mainScrollRef.current) return;
+    const currentScrollY = mainScrollRef.current.scrollTop;
+    
+    if (currentScrollY > lastScrollY && currentScrollY > 80) {
+      setIsHeaderVisible(false);
+    } else if (currentScrollY < lastScrollY) {
+      setIsHeaderVisible(true);
+    }
+    setLastScrollY(currentScrollY);
+  }, [lastScrollY]);
 
   // Grouping
   const categorizedData = useMemo(() => {
@@ -365,41 +433,78 @@ export const Dashboard: React.FC<DashboardProps> = ({ data, onBack }) => {
   const renderGroup = (title: string, icon: React.ReactNode, users: UserSummary[], colorClass: string, desc: string) => {
       if (users.length === 0) return null;
 
-      // Extract base color for other utilities
-      const bgClass = colorClass.replace('text-', 'bg-');
+      const isElite = title === "POWER USERS";
+      const groupBg = isElite ? 'var(--top-tier-gradient)' : colorClass.includes('emerald') ? '#00E5FF' : '#71717a';
+      const indicatorColor = isElite ? '#FFFE25' : groupBg;
       
       return (
-          <div className="mb-14">
-              <div className="flex items-center gap-6 mb-6 pb-4 border-b border-zinc-900 relative">
-                  {/* Decorative Underline Accent */}
-                  <div className={`absolute -bottom-[1px] left-0 w-12 h-[2px] ${bgClass}`}></div>
+          <div className="mb-20">
+              <div 
+                className="relative bg-[#0a0a0a] border border-zinc-800 rounded-md p-4 md:p-6 mb-8 flex items-center gap-4 md:gap-8 group overflow-hidden"
+                style={{
+                    boxShadow: `0 10px 30px -15px rgba(0,0,0,1), inset 0 0 40px rgba(0,0,0,0.5)`,
+                    background: `linear-gradient(135deg, #0d0d0d 0%, #050505 100%)`
+                }}
+              >
+                  {/* Glowing Box Shadow Accent */}
+                  <div 
+                    className={`absolute top-0 left-0 bottom-0 w-1 opacity-60 group-hover:opacity-100 transition-opacity`}
+                    style={{ background: isElite ? 'var(--top-tier-gradient)' : groupBg }}
+                  ></div>
+                  
+                  {/* Decorative corner accent */}
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-zinc-900/10 -mr-16 -mt-16 rotate-45 pointer-events-none"></div>
 
-                  {/* Icon Box */}
-                  <div className={`w-14 h-14 flex items-center justify-center bg-[#0a0a0a] border border-zinc-800 rounded-sm shadow-2xl relative overflow-hidden group`}>
-                      <div className={`absolute inset-0 ${bgClass} opacity-5 group-hover:opacity-10 transition-opacity`}></div>
-                      {/* Clone icon to enforce size and color */}
-                      {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { size: 24, className: `${colorClass} relative z-10` }) : icon}
+                  {/* Icon Box - MATCH SCREENSHOT */}
+                  <div className={`w-12 h-12 md:w-16 md:h-16 flex-shrink-0 flex items-center justify-center bg-black border border-zinc-800 rounded-sm relative shadow-[0_0_20px_rgba(0,0,0,0.5)]`}>
+                      <div className="absolute inset-0 opacity-5" style={{ background: isElite ? 'var(--top-tier-gradient)' : groupBg }}></div>
+                      {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { 
+                          size: isElite ? 28 : 24, 
+                          className: `relative z-10`,
+                          style: { color: isElite ? undefined : indicatorColor, stroke: isElite ? 'url(#topTierIconGradient)' : undefined }
+                      }) : icon}
+                      
+                      {/* SVG Gradient Definition for Icons if Elite */}
+                      {isElite && (
+                          <svg width="0" height="0" className="absolute">
+                              <linearGradient id="topTierIconGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                  <stop offset="0%" stopColor="#FFFE25" />
+                                  <stop offset="100%" stopColor="#42F272" />
+                              </linearGradient>
+                          </svg>
+                      )}
+
+                      {/* Technical detail: corner dots */}
+                      <div className="absolute top-1 left-1 w-0.5 h-0.5 bg-zinc-800"></div>
+                      <div className="absolute top-1 right-1 w-0.5 h-0.5 bg-zinc-800"></div>
+                      <div className="absolute bottom-1 left-1 w-0.5 h-0.5 bg-zinc-800"></div>
+                      <div className="absolute bottom-1 right-1 w-0.5 h-0.5 bg-zinc-800"></div>
                   </div>
 
                   {/* Title Block */}
-                  <div className="flex flex-col justify-center">
-                    <h2 className="font-pixel text-4xl text-zinc-100 tracking-widest leading-none mb-1">
+                  <div className="flex flex-col justify-center gap-1">
+                    <h2 className={`font-pixel text-xl sm:text-4xl lg:text-5xl tracking-[0.15em] leading-none uppercase ${isElite ? 'brand-gradient-text' : 'text-zinc-100'}`}>
                         {title}
                     </h2>
-                    <div className="flex items-center gap-2">
-                        <div className={`w-1.5 h-1.5 rounded-sm ${bgClass}`}></div>
-                        <span className="text-[10px] text-zinc-500 font-code uppercase tracking-wider">{desc}</span>
+                    <div className="flex items-center gap-3">
+                        <div className={`w-1.5 h-1.5 rounded-full animate-pulse shadow-[0_0_5px_currentColor]`} style={{ background: isElite ? 'var(--top-tier-gradient)' : indicatorColor, color: indicatorColor }}></div>
+                        <span className="text-[10px] text-zinc-400 font-code uppercase tracking-[0.2em] font-bold">{desc}</span>
                     </div>
                   </div>
 
                   {/* Counter Badge */}
-                  <div className="ml-auto flex items-center gap-3">
-                     <div className="hidden md:block h-px w-12 bg-zinc-900"></div>
-                     <div className="bg-zinc-950 border border-zinc-900 px-3 py-1.5 rounded-sm flex items-center gap-2">
-                        <Users size={14} className="text-zinc-600" />
-                        <span className="font-code text-xs text-zinc-300 font-bold">{users.length} <span className="text-zinc-600 font-normal">UNITS</span></span>
+                  <div className="ml-auto flex items-center gap-6">
+                     <div className="hidden lg:block h-px w-24 bg-zinc-800/50"></div>
+                     <div className="bg-black/50 border border-zinc-700/50 px-5 py-3 rounded-md flex items-center gap-3 backdrop-blur-sm group-hover:border-zinc-600 transition-colors shadow-inner">
+                        <Users size={16} className="text-zinc-400" />
+                        <div className="flex flex-col items-start leading-none">
+                            <span className="font-code text-sm text-zinc-200 font-bold tracking-tighter">{users.length} <span className="text-[9px] text-zinc-500 font-normal uppercase tracking-widest ml-1">Units</span></span>
+                        </div>
                      </div>
                   </div>
+
+                  {/* Background Grid Pattern for Depth */}
+                  <div className="absolute inset-0 -z-10 opacity-[0.03] pointer-events-none" style={{ backgroundImage: `radial-gradient(${indicatorColor}22 1px, transparent 0)`, backgroundSize: '24px 24px' }}></div>
               </div>
 
               <div className="space-y-4">
@@ -418,51 +523,134 @@ export const Dashboard: React.FC<DashboardProps> = ({ data, onBack }) => {
   };
 
   return (
-    <div className="min-h-screen w-screen bg-[#030303] text-zinc-300 flex flex-col overflow-hidden font-mono relative selection:bg-zinc-800 selection:text-white">
+    <div className="h-screen w-screen bg-[#030303] text-zinc-300 flex flex-col overflow-hidden font-mono relative selection:bg-zinc-800 selection:text-white">
         
-        {/* Header */}
-        <header className="z-10 bg-[#030303]/95 backdrop-blur border-b border-zinc-900 px-4 md:px-8 py-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 md:gap-0 shrink-0">
-            <div className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-zinc-100 text-black flex items-center justify-center font-bold font-pixel text-2xl rounded-sm shadow-[0_0_15px_rgba(255,255,255,0.2)]">
-                    C
+        <motion.div 
+            initial={false}
+            animate={{ y: isHeaderVisible ? 0 : -130 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed top-0 left-0 right-0 z-50 flex flex-col"
+        >
+            {/* Header */}
+            <header className="bg-[#030303]/95 backdrop-blur-md border-b border-zinc-900 px-4 md:px-8 py-3 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 md:gap-0">
+                <div className="flex items-center gap-5">
+                    <div className="w-9 h-9 bg-zinc-100 text-black flex items-center justify-center font-bold font-pixel text-xl rounded-sm shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                        C
+                    </div>
+                    <div>
+                        <h1 className="text-lg font-bold text-white tracking-[0.2em] font-pixel leading-none">CURSTAT</h1>
+                        <div className="text-[8px] text-zinc-400 font-code tracking-widest uppercase mt-1">Stats Visualizer v1.2</div>
+                    </div>
                 </div>
-                <div>
-                    <h1 className="text-xl font-bold text-white tracking-widest font-pixel">CURSTAT</h1>
-                    <div className="text-[9px] text-zinc-400 font-code tracking-wider uppercase">Stats Visualizer v1.2</div>
+                
+                <div className="flex items-center gap-8 w-full md:w-auto justify-between md:justify-end">
+                    <div className="hidden md:flex gap-6 text-[9px] font-code text-zinc-400 uppercase tracking-widest">
+                        <div className="flex items-center gap-2 group cursor-help">
+                            <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full shadow-[0_0_5px_#00e5ff]"></div> 
+                            <span>Standard Flow</span>
+                        </div>
+                        <div className="flex items-center gap-2 group cursor-help">
+                            <div className="w-1.5 h-1.5 bg-zinc-100 rounded-full shadow-[0_0_5px_white]"></div> 
+                            <span>High Intensity</span>
+                        </div>
+                        <div className="flex items-center gap-2 group cursor-help">
+                            <div className="w-1.5 h-1.5 rounded-full shadow-[0_0_5px_#FFFE25]" style={{ background: 'var(--top-tier-gradient)' }}></div> 
+                            <span>Long Breaks</span>
+                        </div>
+                    </div>
+                    <div className="hidden lg:block h-4 w-px bg-zinc-800"></div>
+                    <button 
+                        onClick={onBack}
+                        className="flex items-center gap-2 text-zinc-400 hover:text-white text-[10px] font-code uppercase transition-all tracking-widest group border border-zinc-900 hover:border-zinc-700 px-3 py-1.5 rounded-sm ml-auto md:ml-0 bg-zinc-950/50"
+                    >
+                        <LogOut size={10} className="group-hover:-translate-x-0.5 transition-transform" /> Eject System
+                    </button>
                 </div>
+            </header>
+
+            {/* Tab Navigation */}
+            <div className="bg-[#050505]/95 backdrop-blur-md border-b border-zinc-900 px-4 md:px-8 py-0 flex justify-center gap-0 shrink-0 overflow-x-auto scrollbar-none no-scrollbar">
+                <button
+                    onClick={() => setActiveTab('summary')}
+                    className={`relative px-6 py-4 text-[10px] md:text-xs font-code uppercase tracking-widest transition-all shrink-0 whitespace-nowrap ${
+                        activeTab === 'summary'
+                            ? 'text-white font-bold bg-[#0a0a0a]'
+                            : 'text-zinc-500 hover:text-zinc-300 bg-transparent'
+                    }`}
+                >
+                    <span className="relative z-10 flex items-center gap-2">
+                        <BarChart3 size={14} />
+                        Global Summary
+                    </span>
+                    {activeTab === 'summary' && (
+                        <div 
+                            className="absolute bottom-0 left-0 right-0 h-[2px] shadow-[0_0_10px_rgba(66,242,114,0.5)]"
+                            style={{ background: 'var(--top-tier-gradient)' }}
+                        ></div>
+                    )}
+                </button>
+                
+                <button
+                    onClick={() => setActiveTab('analytics')}
+                    className={`relative px-6 py-4 text-[10px] md:text-xs font-code uppercase tracking-widest transition-all shrink-0 whitespace-nowrap ${
+                        activeTab === 'analytics'
+                            ? 'text-white font-bold bg-[#0a0a0a]'
+                            : 'text-zinc-500 hover:text-zinc-300 bg-transparent'
+                    }`}
+                >
+                    <span className="relative z-10 flex items-center gap-2">
+                        <Users size={14} />
+                        Team Analytics
+                    </span>
+                    {activeTab === 'analytics' && (
+                        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
+                    )}
+                </button>
+                
+                <button
+                    onClick={() => setActiveTab('insights')}
+                    className={`relative px-6 py-4 text-[10px] md:text-xs font-code uppercase tracking-widest transition-all shrink-0 whitespace-nowrap ${
+                        activeTab === 'insights'
+                            ? 'text-white font-bold bg-[#0a0a0a]'
+                            : 'text-zinc-500 hover:text-zinc-300 bg-transparent'
+                    }`}
+                >
+                    <span className="relative z-10 flex items-center gap-2">
+                        <TrendingUp size={14} />
+                        Insights and Alerts
+                    </span>
+                    {activeTab === 'insights' && (
+                        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>
+                    )}
+                </button>
             </div>
-            
-            <div className="flex items-center gap-8 w-full md:w-auto justify-between md:justify-end">
-                 <div className="hidden md:flex gap-6 text-[10px] font-code text-zinc-400 uppercase tracking-widest">
-                    <div className="flex items-center gap-2 group cursor-help">
-                        <div className="w-2 h-2 bg-zinc-500 rounded-full"></div> 
-                        <span>Standard Flow</span>
-                    </div>
-                    <div className="flex items-center gap-2 group cursor-help">
-                        <div className="w-2 h-2 bg-zinc-100 rounded-full shadow-[0_0_5px_white]"></div> 
-                        <span>High Intensity</span>
-                    </div>
-                    <div className="flex items-center gap-2 group cursor-help">
-                        <div className="w-2 h-2 bg-amber-600 rounded-full shadow-[0_0_5px_orange]"></div> 
-                        <span>Long Breaks</span>
-                    </div>
-                 </div>
-                 <div className="hidden md:block h-6 w-px bg-zinc-800"></div>
-                 <button 
-                    onClick={onBack}
-                    className="flex items-center gap-2 text-zinc-400 hover:text-white text-xs font-code uppercase transition-colors tracking-widest group border border-zinc-900 hover:border-zinc-700 px-3 py-1.5 rounded-sm ml-auto md:ml-0"
-                 >
-                    <LogOut size={12} className="group-hover:-translate-x-0.5 transition-transform" /> Eject System
-                 </button>
-            </div>
-        </header>
+        </motion.div>
 
         {/* Scrollable Content */}
-        <main className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-800 p-4 md:p-12 max-w-[1800px] mx-auto w-full">
+        <main 
+            ref={mainScrollRef}
+            onScroll={handleScroll}
+            className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-800 px-4 pb-4 md:px-12 md:pb-12 pt-[160px] md:pt-[180px] max-w-[1800px] mx-auto w-full"
+        >
             
-            {renderGroup("POWER USERS", <Trophy size={16} />, categorizedData.ELITE, "text-amber-500", "Top 15% active coding time // High API Consumption")}
-            {renderGroup("STANDARD UNITS", <Shield size={16} />, categorizedData.STANDARD, "text-zinc-300", "Normal development patterns // Within expected ranges")}
-            {renderGroup("STRATEGIC PLANNERS", <Ghost size={16} />, categorizedData.IDLE, "text-zinc-400", "Thoughtful approach // High-value interactions")}
+            {/* Global Summary Tab */}
+            {activeTab === 'summary' && (
+              <GlobalStats data={data} />
+            )}
+
+            {/* Team Analytics Tab */}
+            {activeTab === 'analytics' && (
+              <div className="space-y-12">
+                {renderGroup("POWER USERS", <Trophy size={16} />, categorizedData.ELITE, "var(--brand-yellow)", "Top 15% active coding time // High API Consumption")}
+                {renderGroup("STANDARD FLOW", <Zap size={16} />, categorizedData.STANDARD, "text-emerald-500", "Consistent regular coding activity across standard timeframes")}
+                {renderGroup("STRATEGIC PLANNERS", <Ghost size={16} />, categorizedData.IDLE, "text-zinc-400", "Thoughtful approach // High-value interactions")}
+              </div>
+            )}
+
+            {/* Insights and Alerts Tab */}
+            {activeTab === 'insights' && (
+              <InsightsPanel users={data} />
+            )}
 
             <div className="text-center py-12 text-zinc-800 text-[10px] font-code uppercase tracking-[0.3em]">
                 -- End of Log Stream --

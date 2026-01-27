@@ -17,10 +17,10 @@ const getIdentity = (user: UserSummary) => {
     
     // High Activity / Consistency
     if (activeHours > 100) return { title: "CODE SYMBIOTE", sub: "Cybernetic Productivity", color: "text-red-500", border: "border-red-500/50", glow: "shadow-[0_0_50px_rgba(239,68,68,0.4)]", bg: "bg-red-950/20", icon: <Flame /> };
-    if (stats.consistencyScore > 90) return { title: "ALGORITHM PERFECTED", sub: "Unstoppable Flow State", color: "text-amber-400", border: "border-amber-500/50", glow: "shadow-[0_0_50px_rgba(251,191,36,0.4)]", bg: "bg-amber-950/20", icon: <Radio /> };
+    if (stats.consistencyScore > 90) return { title: "ALGORITHM PERFECTED", sub: "Unstoppable Flow State", color: "text-[#FFFE25]", border: "border-yellow-900/40", glow: "shadow-[0_0_50px_rgba(66,242,114,0.3)]", bg: "bg-yellow-950/10", icon: <Radio /> };
     
     // Model Specific
-    if (mostUsedModel.includes('opus') && totalCost > 50) return { title: "HIGH-FIDELITY CREATOR", sub: "Premium Output Only", color: "text-emerald-400", border: "border-emerald-500/50", glow: "shadow-[0_0_50px_rgba(52,211,153,0.4)]", bg: "bg-emerald-950/20", icon: <Hexagon /> };
+    if (mostUsedModel.includes('opus') && totalCost > 50) return { title: "HIGH-FIDELITY CREATOR", sub: "Premium Output Only", color: "text-[#42F272]", border: "border-emerald-500/50", glow: "shadow-[0_0_50px_rgba(66,242,114,0.4)]", bg: "bg-emerald-950/20", icon: <Hexagon /> };
     if (mostUsedModel.includes('small') && totalTokens > 500000) return { title: "HYPER-SPEED DEMON", sub: "Latency is the Enemy", color: "text-blue-400", border: "border-blue-500/50", glow: "shadow-[0_0_50px_rgba(96,165,250,0.4)]", bg: "bg-blue-950/20", icon: <Zap /> };
     
     // "Lower" Usage framed as Strategy
@@ -129,11 +129,11 @@ export const SocialShareCard: React.FC<SocialShareCardProps> = ({ user }) => {
 
                  <div className="text-right whitespace-nowrap z-20">
                      <div className="flex items-center justify-end gap-3 mb-2">
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-600 font-bold">Subject_ID</span>
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-bold">Subject_ID</span>
                         <span className="text-2xl font-pixel text-zinc-200" style={{ fontFamily: '"VT323", monospace' }}>{maskedEmail}</span>
                      </div>
                      <div className="flex items-center justify-end gap-3">
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-600 font-bold">Scan_Range</span>
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-bold">Scan_Range</span>
                         <span className="text-2xl font-pixel text-zinc-400" style={{ fontFamily: '"VT323", monospace' }}>{rangeStr}</span>
                      </div>
                  </div>
@@ -184,7 +184,7 @@ export const SocialShareCard: React.FC<SocialShareCardProps> = ({ user }) => {
                             <Database size={120} className="text-white" />
                         </div>
                         <div className="relative z-10">
-                             <div className="flex items-center gap-2 text-zinc-500 text-[10px] uppercase tracking-[0.2em] font-bold mb-1">
+                             <div className="flex items-center gap-2 text-zinc-400 text-[10px] uppercase tracking-[0.2em] font-bold mb-1">
                                 <Database size={12} /> Total Output Tokens
                              </div>
                              <div 
@@ -204,7 +204,7 @@ export const SocialShareCard: React.FC<SocialShareCardProps> = ({ user }) => {
                     {/* Secondary Stats Grid */}
                     <div className="grid grid-cols-2 gap-4">
                          <div className="bg-zinc-900/20 border border-zinc-800 p-4 rounded-sm">
-                             <div className="flex items-center gap-2 text-zinc-500 text-[10px] uppercase tracking-widest mb-1 font-bold">
+                             <div className="flex items-center gap-2 text-zinc-400 text-[10px] uppercase tracking-widest mb-1 font-bold">
                                 <Zap size={12} /> Primary Model
                              </div>
                              <div 
@@ -215,36 +215,36 @@ export const SocialShareCard: React.FC<SocialShareCardProps> = ({ user }) => {
                              </div>
                          </div>
                          <div className="bg-zinc-900/20 border border-zinc-800 p-4 rounded-sm">
-                             <div className="flex items-center gap-2 text-zinc-500 text-[10px] uppercase tracking-widest mb-1 font-bold">
+                             <div className="flex items-center gap-2 text-zinc-400 text-[10px] uppercase tracking-widest mb-1 font-bold">
                                 <Clock size={12} /> Active Hours
                              </div>
                              <div 
                                 className="font-pixel text-3xl text-zinc-200"
                                 style={{ fontFamily: '"VT323", monospace' }}
                              >
-                                {activeHours}<span className="text-xl text-zinc-600 ml-1">HRS</span>
+                                {activeHours}<span className="text-xl text-zinc-500 ml-1">HRS</span>
                              </div>
                          </div>
                          <div className="bg-zinc-900/20 border border-zinc-800 p-4 rounded-sm">
-                             <div className="flex items-center gap-2 text-zinc-500 text-[10px] uppercase tracking-widest mb-1 font-bold">
+                             <div className="flex items-center gap-2 text-zinc-400 text-[10px] uppercase tracking-widest mb-1 font-bold">
                                 <Flame size={12} /> Top Streak
                              </div>
                              <div 
                                 className="font-pixel text-3xl text-zinc-200"
                                 style={{ fontFamily: '"VT323", monospace' }}
                              >
-                                {bestStreak}<span className="text-xl text-zinc-600 ml-1">DAYS</span>
+                                {bestStreak}<span className="text-xl text-zinc-500 ml-1">DAYS</span>
                              </div>
                          </div>
                          <div className="bg-zinc-900/20 border border-zinc-800 p-4 rounded-sm">
-                             <div className="flex items-center gap-2 text-zinc-500 text-[10px] uppercase tracking-widest mb-1 font-bold">
+                             <div className="flex items-center gap-2 text-zinc-400 text-[10px] uppercase tracking-widest mb-1 font-bold">
                                 <Activity size={12} /> Reliability
                              </div>
                              <div 
                                 className="font-pixel text-3xl text-zinc-200"
                                 style={{ fontFamily: '"VT323", monospace' }}
                              >
-                                {user.stats.consistencyScore.toFixed(0)}<span className="text-xl text-zinc-600 ml-1">%</span>
+                                {user.stats.consistencyScore.toFixed(0)}<span className="text-xl text-zinc-500 ml-1">%</span>
                              </div>
                          </div>
                     </div>
