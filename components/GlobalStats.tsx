@@ -80,8 +80,8 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({ data }) => {
         }, {} as typeof user.days);
       
       // Recalculate totals for filtered days
-      const totalCost = Object.values(filteredDays).reduce((sum, day) => sum + day.totalCost, 0);
-      const totalTokens = Object.values(filteredDays).reduce((sum, day) => sum + day.totalTokens, 0);
+      const totalCost = Object.values(filteredDays).reduce((sum, day) => sum + (day.totalCost || 0), 0);
+      const totalTokens = Object.values(filteredDays).reduce((sum, day) => sum + (day.totalTokens || 0), 0);
       const modelUsage = Object.values(filteredDays).reduce((acc, day) => {
         day.points.forEach(point => {
           acc[point.model] = (acc[point.model] || 0) + 1;
@@ -99,8 +99,8 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({ data }) => {
     });
 
     const totalUsers = filteredData.length;
-    const totalCost = filteredData.reduce((sum, u) => sum + u.totalCost, 0);
-    const totalTokens = filteredData.reduce((sum, u) => sum + u.totalTokens, 0);
+    const totalCost = filteredData.reduce((sum, u) => sum + (u.totalCost || 0), 0);
+    const totalTokens = filteredData.reduce((sum, u) => sum + (u.totalTokens || 0), 0);
     const avgCostPerUser = totalUsers > 0 ? totalCost / totalUsers : 0;
 
     // Category breakdown
@@ -126,7 +126,7 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({ data }) => {
 
     // Cost by category
     const costByCategory = filteredData.reduce((acc, u) => {
-      acc[u.category] = (acc[u.category] || 0) + u.totalCost;
+      acc[u.category] = (acc[u.category] || 0) + (u.totalCost || 0);
       return acc;
     }, {} as Record<UserCategory, number>);
 
@@ -138,8 +138,8 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({ data }) => {
         if (!dailyData[dateStr]) {
           dailyData[dateStr] = { date: dateStr, cost: 0, activeUsers: 0, tokens: 0 };
         }
-        dailyData[dateStr].cost += day.totalCost;
-        dailyData[dateStr].tokens += day.totalTokens;
+        dailyData[dateStr].cost += (day.totalCost || 0);
+        dailyData[dateStr].tokens += (day.totalTokens || 0);
         if (day.points.length > 0) {
           dailyData[dateStr].activeUsers += 1;
         }
@@ -181,7 +181,7 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({ data }) => {
 
   const costByCategoryPieData = Object.entries(aggregateStats.costByCategory).map(([category, cost]) => ({
     name: category,
-    value: parseFloat(cost.toFixed(2)),
+    value: parseFloat((cost || 0).toFixed(2)),
     color: CATEGORY_COLORS[category as UserCategory]
   }));
 
@@ -301,10 +301,10 @@ export const GlobalStats: React.FC<GlobalStatsProps> = ({ data }) => {
                       <div className="text-[10px] text-zinc-400 uppercase tracking-[0.2em] font-code font-bold">Total Cost</div>
                     </div>
                     <div className="text-5xl font-bold text-cyan-500 font-code tracking-tighter mb-2">
-                        <span className="text-cyan-900/40 mr-1">$</span>{aggregateStats.totalCost.toFixed(2)}
+                        <span className="text-cyan-900/40 mr-1">$</span>{(aggregateStats.totalCost || 0).toFixed(2)}
                     </div>
                     <div className="text-[9px] text-zinc-700 font-code uppercase tracking-widest font-bold pt-4 border-t border-zinc-900/50">
-                      Avg: ${aggregateStats.avgCostPerUser.toFixed(2)} / User
+                      Avg: ${(aggregateStats.avgCostPerUser || 0).toFixed(2)} / User
                     </div>
                     <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-emerald-500/5 to-transparent -mr-8 -mt-8 rotate-45"></div>
                   </div>

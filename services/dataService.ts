@@ -1,5 +1,20 @@
 import { CsvRow, UserSummary, DailyActivity, TimeGap, ActivityPoint, UserCategory } from '../types';
 
+// Safe number parsing helpers
+const safeParseFloat = (value: string | undefined | null): number => {
+  if (!value) return 0;
+  const cleaned = String(value).replace(/^"|"$/g, '').trim();
+  const parsed = parseFloat(cleaned);
+  return isNaN(parsed) ? 0 : parsed;
+};
+
+const safeParseInt = (value: string | undefined | null): number => {
+  if (!value) return 0;
+  const cleaned = String(value).replace(/^"|"$/g, '').trim();
+  const parsed = parseInt(cleaned, 10);
+  return isNaN(parsed) ? 0 : parsed;
+};
+
 export const parseCSV = (csvText: string): CsvRow[] => {
   const lines = csvText.trim().split('\n');
   if (lines.length < 2) return [];
@@ -102,10 +117,14 @@ export const processData = (rows: CsvRow[]): UserSummary[] => {
   let globalMinTime = Infinity;
   let globalMaxTime = -Infinity;
 
-  rows.forEach(row => {
-    if (!row.Date || !row.User) return;
+  // Default user for CSVs without User column (single-user exports)
+  const DEFAULT_USER = 'default@user.com';
 
-    const email = row.User;
+  rows.forEach(row => {
+    if (!row.Date) return;
+
+    // Use provided User or default to single user
+    const email = row.User || DEFAULT_USER;
     const date = new Date(row.Date);
     
     const time = date.getTime();
@@ -113,8 +132,8 @@ export const processData = (rows: CsvRow[]): UserSummary[] => {
     if (time > globalMaxTime) globalMaxTime = time;
 
     const dateStr = date.toISOString().split('T')[0];
-    const cost = parseFloat(row.Cost || '0');
-    const tokens = parseInt(row["Total Tokens"] || '0', 10);
+    const cost = safeParseFloat(row.Cost);
+    const tokens = safeParseInt(row["Total Tokens"]);
     const model = row.Model || 'Unknown';
 
     if (!userMap[email]) {
@@ -152,18 +171,21 @@ export const processData = (rows: CsvRow[]): UserSummary[] => {
 
     // Add point data
     const dayData = userMap[email].days[dateStr];
+    const validCost = isNaN(cost) ? 0 : cost;
+    const validTokens = isNaN(tokens) ? 0 : tokens;
+    
     dayData.points.push({
       timestamp: date,
-      cost,
-      tokens,
+      cost: validCost,
+      tokens: validTokens,
       model
     });
-    dayData.totalCost += cost;
-    dayData.totalTokens += tokens;
+    dayData.totalCost = (dayData.totalCost || 0) + validCost;
+    dayData.totalTokens = (dayData.totalTokens || 0) + validTokens;
     
     // User Aggregates
-    userMap[email].totalCost += cost;
-    userMap[email].totalTokens += tokens;
+    userMap[email].totalCost = (userMap[email].totalCost || 0) + validCost;
+    userMap[email].totalTokens = (userMap[email].totalTokens || 0) + validTokens;
     
     // Model Counting
     const u = userMap[email];
@@ -270,11 +292,11 @@ export const processData = (rows: CsvRow[]): UserSummary[] => {
         const consistencyScore = Math.max(0, Math.min(100, (1 - cv) * 100));
 
         user.stats = {
-            avgActiveMinutes: mean,
-            avgCost: user.totalCost / activeDays.length,
-            maxActiveMinutes: Math.max(...activeDurationValues),
+            avgActiveMinutes: mean || 0,
+            avgCost: activeDays.length > 0 ? (user.totalCost || 0) / activeDays.length : 0,
+            maxActiveMinutes: activeDurationValues.length > 0 ? Math.max(...activeDurationValues) : 0,
             activeDayCount: activeDays.length,
-            consistencyScore: consistencyScore
+            consistencyScore: consistencyScore || 0
         };
     }
   });

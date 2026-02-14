@@ -74,7 +74,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({ onFileLoaded, onDemo
                         <ShieldCheck size={12} className="text-emerald-500"/> Protocol: Secure Extraction
                     </h3>
                     <ol className="list-decimal list-inside text-[10px] text-zinc-400 font-mono leading-relaxed space-y-1">
-                        <li>Navigate to <a href="https://cursor.com/dashboard?tab=usage" target="_blank" rel="noreferrer" className="text-zinc-300 hover:text-white underline">Cursor Dashboard &gt; Usage</a></li>
+                        <li>Navigate to <a href="https://cursor.com/dashboard?tab=usage" target="_blank" rel="noreferrer" className="text-zinc-300 underline">Cursor Dashboard &gt; Usage</a></li>
                         <li>Scroll down to the Usage Log table</li>
                         <li>Click "Export CSV" on the right side</li>
                         <li>Upload the file above</li>

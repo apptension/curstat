@@ -452,51 +452,61 @@ export class AnomalyDetectionService {
       const recentDays = this.getRecentDays(user, 7);
       if (recentDays.length < 3) return;
 
-      const avgDailyCost = user.totalCost / Object.keys(user.days).length;
+      const totalDays = Object.keys(user.days).length;
+      const avgDailyCost = totalDays > 0 ? (user.totalCost || 0) / totalDays : 0;
 
       // Cost Spike: Daily cost >200% of average
-      const spikes = recentDays.filter(
-        (d) => d.data.totalCost > avgDailyCost * 2,
-      );
-      if (spikes.length > 0) {
-        const spike = spikes[spikes.length - 1];
-        this.addAnomaly({
-          severity: "WARNING",
-          category: "Cost",
-          title: "Cost Spike Detected",
-          description: `${user.email} had a ${((spike.data.totalCost / avgDailyCost - 1) * 100).toFixed(0)}% cost increase on ${spike.date}.`,
-          affectedUsers: [user.email],
-          timeframe: spike.date,
-          metrics: [
-            { key: "Spike Cost", value: `$${spike.data.totalCost.toFixed(2)}` },
-            { key: "Avg Cost", value: `$${avgDailyCost.toFixed(2)}` },
-            {
-              key: "Increase",
-              value: `${((spike.data.totalCost / avgDailyCost - 1) * 100).toFixed(0)}%`,
-            },
-          ],
-          recommendation:
-            "Review model usage. Check if this was intentional or due to inefficient operations.",
-          priority: 55,
-        });
+      if (avgDailyCost > 0) {
+        const spikes = recentDays.filter(
+          (d) => (d.data.totalCost || 0) > avgDailyCost * 2,
+        );
+        if (spikes.length > 0) {
+          const spike = spikes[spikes.length - 1];
+          const spikeCost = spike.data.totalCost || 0;
+          const increasePct = avgDailyCost > 0 ? ((spikeCost / avgDailyCost - 1) * 100) : 0;
+          this.addAnomaly({
+            severity: "WARNING",
+            category: "Cost",
+            title: "Cost Spike Detected",
+            description: `${user.email} had a ${increasePct.toFixed(0)}% cost increase on ${spike.date}.`,
+            affectedUsers: [user.email],
+            timeframe: spike.date,
+            metrics: [
+              { key: "Spike Cost", value: `$${spikeCost.toFixed(2)}` },
+              { key: "Avg Cost", value: `$${avgDailyCost.toFixed(2)}` },
+              {
+                key: "Increase",
+                value: `${increasePct.toFixed(0)}%`,
+              },
+            ],
+            recommendation:
+              "Review model usage. Check if this was intentional or due to inefficient operations.",
+            priority: 55,
+          });
+        }
       }
 
       // Inefficiency Alert: High cost with low output ratio
       if (recentDays.length >= 5) {
-        const avgCostPerToken =
-          recentDays.reduce((s, d) => s + d.data.totalCost, 0) /
-          recentDays.reduce((s, d) => s + d.data.totalTokens, 0);
-        const userAvgCostPerToken = user.totalCost / user.totalTokens;
+        const recentTotalCost = recentDays.reduce((s, d) => s + (d.data.totalCost || 0), 0);
+        const recentTotalTokens = recentDays.reduce((s, d) => s + (d.data.totalTokens || 0), 0);
+        const userTotalCost = user.totalCost || 0;
+        const userTotalTokens = user.totalTokens || 0;
+        
+        const avgCostPerToken = recentTotalTokens > 0 ? recentTotalCost / recentTotalTokens : 0;
+        const userAvgCostPerToken = userTotalTokens > 0 ? userTotalCost / userTotalTokens : 0;
 
         if (
-          avgCostPerToken > userAvgCostPerToken * 1.5 &&
-          userAvgCostPerToken > 0
+          avgCostPerToken > 0 &&
+          userAvgCostPerToken > 0 &&
+          avgCostPerToken > userAvgCostPerToken * 1.5
         ) {
+          const increasePct = ((avgCostPerToken / userAvgCostPerToken - 1) * 100);
           this.addAnomaly({
             severity: "INFO",
             category: "Cost",
             title: "Cost Efficiency Decline",
-            description: `${user.email}'s recent cost-per-token is ${((avgCostPerToken / userAvgCostPerToken - 1) * 100).toFixed(0)}% higher than their average.`,
+            description: `${user.email}'s recent cost-per-token is ${increasePct.toFixed(0)}% higher than their average.`,
             affectedUsers: [user.email],
             timeframe: "Last 7 days",
             metrics: [

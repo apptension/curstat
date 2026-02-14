@@ -92,7 +92,7 @@ export const PatternDisplay: React.FC<PatternDisplayProps> = ({ user, date, onGa
             <DollarSign size={12} className="text-zinc-600 group-hover:text-cyan-400 transition-colors" /> Est. Cost
           </div>
           <div className="text-cyan-400 text-3xl font-code font-bold tracking-tight">
-            <span className="text-cyan-900 opacity-50 mr-1">$</span>{dayData.totalCost.toFixed(2)}
+            <span className="text-cyan-900 opacity-50 mr-1">$</span>{(dayData.totalCost || 0).toFixed(2)}
           </div>
         </div>
         

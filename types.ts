@@ -1,6 +1,6 @@
 export interface CsvRow {
   Date: string;
-  User: string;
+  User?: string; // Optional - for single-user exports
   Kind: string;
   Model: string;
   "Max Mode": string;

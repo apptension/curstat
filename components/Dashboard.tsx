@@ -7,7 +7,7 @@ import { GlobalStats } from './GlobalStats';
 import { InsightsPanel } from './InsightsPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, Layers, ChevronDown, ChevronUp, LogOut, Trophy, Ghost, Shield, Cpu, Share2, Download, Database, Zap, BarChart3, TrendingUp } from 'lucide-react';
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea } from 'recharts';
+import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceArea, Cell } from 'recharts';
 import { toPng } from 'html-to-image';
 
 interface DashboardProps {
@@ -70,6 +70,21 @@ const UserDetailView: React.FC<{ user: UserSummary; dateStr: string }> = ({ user
             yVal: 1 
         }));
     }, [day]);
+
+    // Color scale: dark grey (low cost) -> light grey (high cost)
+    const getPointColor = useCallback((cost: number) => {
+        if (timelineData.length === 0) return '#71717a';
+        const costs = timelineData.map(d => d.cost);
+        const minC = Math.min(...costs);
+        const maxC = Math.max(...costs);
+        if (maxC === minC) return '#71717a';
+        const t = (cost - minC) / (maxC - minC);
+        // Interpolate from zinc-700 (#3f3f46) to zinc-300 (#d4d4d8)
+        const r = Math.round(0x3f + t * (0xd4 - 0x3f));
+        const g = Math.round(0x3f + t * (0xd4 - 0x3f));
+        const b = Math.round(0x46 + t * (0xd8 - 0x46));
+        return `rgb(${r},${g},${b})`;
+    }, [timelineData]);
 
     // Pixel Grid Data
     const pixelGrid = useMemo(() => {
@@ -158,6 +173,18 @@ const UserDetailView: React.FC<{ user: UserSummary; dateStr: string }> = ({ user
 
                 {/* Scatter Chart - Flex Height to fill container */}
                 <div className="flex-1 min-h-[350px] border border-zinc-900 bg-black/40 p-6 relative rounded-sm shadow-inner group/scatter">
+                     {/* Glow filter for hover - document-scoped for SVG url() reference */}
+                     <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+                        <defs>
+                            <filter id="scatter-point-glow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                     </svg>
                      <div className="absolute top-4 left-6 z-10 text-[11px] text-zinc-500 font-code flex items-center gap-3 uppercase tracking-[0.2em] font-bold">
                         <Layers size={14} className="text-zinc-600" /> Token Generation Events
                      </div>
@@ -175,7 +202,7 @@ const UserDetailView: React.FC<{ user: UserSummary; dateStr: string }> = ({ user
                                             <div className="bg-[#0f0f0f] border border-zinc-700 p-4 text-[10px] font-code text-zinc-300 shadow-2xl rounded-sm backdrop-blur-md">
                                                 <div className="font-bold text-white mb-2 border-b border-zinc-800 pb-2 flex justify-between gap-4">
                                                     <span>{data.tooltipTime}</span>
-                                                    <span className="text-emerald-500 font-bold tracking-tight">${data.cost.toFixed(4)}</span>
+                                                    <span className="text-emerald-500 font-bold tracking-tight">${(data.cost || 0).toFixed(4)}</span>
                                                 </div>
                                                 <div className="text-zinc-500 uppercase tracking-widest text-[9px] mb-1">Source Model</div>
                                                 <div className="text-zinc-300">{data.model}</div>
@@ -187,10 +214,13 @@ const UserDetailView: React.FC<{ user: UserSummary; dateStr: string }> = ({ user
                             />
                             <Scatter 
                                 data={timelineData} 
-                                fill="#FFFE25" 
-                                shape="circle" 
-                                className="drop-shadow-[0_0_8px_rgba(255,254,37,0.4)]"
-                            />
+                                shape="circle"
+                                activeShape={{ filter: 'url(#scatter-point-glow)' }}
+                            >
+                                {timelineData.map((entry, index) => (
+                                    <Cell key={index} fill={getPointColor(entry.cost)} />
+                                ))}
+                            </Scatter>
                             {hoveredGap && (
                                 <ReferenceArea 
                                     x1={hoveredGap.start} 
@@ -332,7 +362,7 @@ const SubjectModule: React.FC<{
                          </div>
                          <div className="text-[10px]">
                             <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Est. Cost</span>
-                            <span className="text-cyan-400 font-code font-bold text-sm tracking-tight">${user.totalCost.toFixed(2)}</span>
+                            <span className="text-cyan-400 font-code font-bold text-sm tracking-tight">${(user.totalCost || 0).toFixed(2)}</span>
                          </div>
                          <div className="text-[10px]">
                             <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Top Model</span>
@@ -342,7 +372,7 @@ const SubjectModule: React.FC<{
                          </div>
                          <div className="text-[10px]">
                             <span className="text-zinc-400 block uppercase tracking-[0.15em] mb-1 font-bold text-[9px]">Avg Session</span>
-                            <span className="text-zinc-200 font-code text-sm font-bold tracking-tight">{(user.stats.avgActiveMinutes / 60).toFixed(1)}h</span>
+                            <span className="text-zinc-200 font-code text-sm font-bold tracking-tight">{((user.stats.avgActiveMinutes || 0) / 60).toFixed(1)}h</span>
                          </div>
                     </div>
 

@@ -54,7 +54,7 @@ const TooltipPortal: React.FC<{
                         </div>
                         <div className="flex items-center justify-between gap-4 text-[10px] font-code">
                             <span className="text-zinc-300 flex items-center gap-1"><Zap size={10}/> Cost Est.</span>
-                            <span className="text-emerald-500 font-bold">${day.totalCost.toFixed(2)}</span>
+                            <span className="text-emerald-500 font-bold">${(day.totalCost || 0).toFixed(2)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 text-[10px] font-code">
                             <span className="text-zinc-300 flex items-center gap-1"><Activity size={10}/> Events</span>
@@ -96,6 +96,15 @@ const TooltipPortal: React.FC<{
         document.body
     );
 };
+
+// Shared layout constants - must match bar container (w-10 = 40px, gap-[3px])
+const BAR_WIDTH = 40;
+const BAR_GAP = 3;
+const SLOT_WIDTH = BAR_WIDTH + BAR_GAP;
+const BAR_CENTER = BAR_WIDTH / 2;
+const CONTAINER_HEIGHT = 192; // h-52 (208px) - pb-4 (16px)
+const MIN_BAR_HEIGHT_PCT = 12;
+const MAX_BAR_HEIGHT_PCT = 88;
 
 export const Timeline: React.FC<TimelineProps> = ({ 
     days, 
@@ -163,7 +172,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             >
                 {/* Cost Line Overlay */}
                 <svg className="absolute top-0 bottom-4 left-[50vw] h-[calc(100%-16px)] pointer-events-none z-20 overflow-visible opacity-30 group-hover/timeline:opacity-100 transition-opacity duration-700 ease-in-out" 
-                     style={{ width: days.length * 41 }}>
+                     style={{ width: days.length * SLOT_WIDTH }}>
                      <defs>
                         <filter id="glow-line" x="-20%" y="-20%" width="140%" height="140%">
                             <feGaussianBlur stdDeviation="4" result="coloredBlur" />
@@ -184,13 +193,15 @@ export const Timeline: React.FC<TimelineProps> = ({
                     </defs>
                      <path
                         d={(() => {
-                            const maxCost = Math.max(...days.map(d => d.totalCost), 1);
-                            const height = 190; // Fixed height adjustment
+                            const maxCost = Math.max(...days.map(d => d.totalCost || 0), 1);
                             
                             const points = days.map((day, i) => {
-                                const x = i * 41 + 19;
-                                const heightPx = (day.totalCost / maxCost) * 0.85 * height;
-                                const y = height - heightPx;
+                                const x = i * SLOT_WIDTH + BAR_CENTER;
+                                const dayCost = day.totalCost || 0;
+                                const costNormalized = maxCost > 0 ? dayCost / maxCost : 0;
+                                const barHeightPercent = Math.max(MIN_BAR_HEIGHT_PCT, costNormalized * MAX_BAR_HEIGHT_PCT);
+                                const heightPx = (CONTAINER_HEIGHT * barHeightPercent) / 100;
+                                const y = CONTAINER_HEIGHT - heightPx;
                                 return [x, y];
                             });
 
@@ -224,13 +235,15 @@ export const Timeline: React.FC<TimelineProps> = ({
                      />
                      <path
                         d={(() => {
-                             const maxCost = Math.max(...days.map(d => d.totalCost), 1);
-                             const height = 190;
+                             const maxCost = Math.max(...days.map(d => d.totalCost || 0), 1);
                              
                              const points = days.map((day, i) => {
-                                const x = i * 41 + 19;
-                                const heightPx = (day.totalCost / maxCost) * 0.85 * height;
-                                const y = height - heightPx;
+                                const x = i * SLOT_WIDTH + BAR_CENTER;
+                                const dayCost = day.totalCost || 0;
+                                const costNormalized = maxCost > 0 ? dayCost / maxCost : 0;
+                                const barHeightPercent = Math.max(MIN_BAR_HEIGHT_PCT, costNormalized * MAX_BAR_HEIGHT_PCT);
+                                const heightPx = (CONTAINER_HEIGHT * barHeightPercent) / 100;
+                                const y = CONTAINER_HEIGHT - heightPx;
                                 return [x, y];
                              });
 
@@ -250,8 +263,8 @@ export const Timeline: React.FC<TimelineProps> = ({
                                 d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2[0]} ${p2[1]}`;
                             }
 
-                             const lastX = (days.length - 1) * 41 + 19;
-                             return `${d} L ${lastX} ${height} L 19 ${height} Z`;
+                             const lastX = (days.length - 1) * SLOT_WIDTH + BAR_CENTER;
+                             return `${d} L ${lastX} ${CONTAINER_HEIGHT} L ${BAR_CENTER} ${CONTAINER_HEIGHT} Z`;
                         })()}
                         fill="url(#lineGradient)"
                         stroke="none"
@@ -265,17 +278,23 @@ export const Timeline: React.FC<TimelineProps> = ({
                     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
                     const isActive = day.points.length > 0;
                     
+                    // Use same cost-based height as cost line for alignment
+                    const maxCost = Math.max(...days.map(d => d.totalCost || 0), 1);
+                    const dayCost = day.totalCost || 0;
+                    const costNormalized = maxCost > 0 ? dayCost / maxCost : 0;
+                    const barHeightPercent = Math.max(MIN_BAR_HEIGHT_PCT, costNormalized * MAX_BAR_HEIGHT_PCT);
+                    
                     const intensity = stats.maxActiveMinutes > 0 ? day.activeDurationMinutes / stats.maxActiveMinutes : 0;
                     const hasGaps = day.gaps.length > 0;
 
-                    // Color Logic
+                    // Color Logic (still use intensity for color - high cost + high activity = green)
                     let barFill = '#3f3f46'; // zinc-700
                     let height = '5%'; 
                     let glowClass = '';
                     let useBrandGradient = false;
 
                     if (isActive) {
-                        height = `${Math.max(12, intensity * 88)}%`;
+                        height = `${barHeightPercent}%`;
                         if (hasGaps) {
                             useBrandGradient = true;
                             glowClass = 'shadow-[0_0_15px_#42F272]';
